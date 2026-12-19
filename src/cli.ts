@@ -1,0 +1,34 @@
+import path from "node:path";
+import { indexDirectory } from "./indexer.ts";
+import { query } from "./query.ts";
+
+const [, , command, ...args] = process.argv;
+
+function usage(): void {
+  console.error(
+    "Usage:\n" +
+      "  node src/cli.ts index <root> [dbPath]\n" +
+      "  node src/cli.ts query <dbPath> <regex>"
+  );
+  process.exit(1);
+}
+
+if (command === "index") {
+  const root = args[0];
+  if (!root) usage();
+  const dbPath = args[1] ?? path.join(root, ".loomsearch.db");
+  const result = indexDirectory({ dbPath, root: path.resolve(root) });
+  console.log(`Indexed ${result.files} files (${result.trigrams} trigram entries) -> ${dbPath}`);
+} else if (command === "query") {
+  const [dbPath, regex] = args;
+  if (!dbPath || !regex) usage();
+  const result = query(dbPath, regex);
+  for (const m of result.matches) {
+    console.log(`${m.file}:${m.line}:${m.column}: ${m.text.trim()}`);
+  }
+  console.log(
+    `\n${result.matches.length} matches in ${result.scannedFiles}/${result.candidateFiles} candidate files`
+  );
+} else {
+  usage();
+}
