@@ -1,6 +1,7 @@
 import path from "node:path";
 import { indexDirectory } from "./indexer.ts";
 import { query } from "./query.ts";
+import { startServer } from "./server.ts";
 
 const [, , command, ...args] = process.argv;
 
@@ -8,7 +9,8 @@ function usage(): void {
   console.error(
     "Usage:\n" +
       "  node src/cli.ts index <root> [dbPath]\n" +
-      "  node src/cli.ts query <dbPath> <regex>"
+      "  node src/cli.ts query <dbPath> <regex>\n" +
+      "  node src/cli.ts serve <dbPath> [port]"
   );
   process.exit(1);
 }
@@ -29,6 +31,11 @@ if (command === "index") {
   console.log(
     `\n${result.matches.length} matches in ${result.scannedFiles}/${result.candidateFiles} candidate files`
   );
+} else if (command === "serve") {
+  const [dbPath, portArg] = args;
+  if (!dbPath) usage();
+  const port = portArg ? Number(portArg) : 4173;
+  startServer({ dbPath, port });
 } else {
   usage();
 }
